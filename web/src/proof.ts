@@ -15,8 +15,9 @@ const EMPLOYEE = 'inkline.employee';
 const read = <T,>(key: string): T | null => JSON.parse(localStorage.getItem(key) ?? 'null');
 export const savedPayslip = () => read<Payslip>(PAYSLIP);
 export const savedProof = () => read<Proven>(PROOF);
+/** Drops the payslips but keeps the employee, whose repaid loans raise the limit. */
 export function forget() {
-  [PAYSLIP, PROOF, EMPLOYEE].forEach((k) => localStorage.removeItem(k));
+  [PAYSLIP, PROOF].forEach((k) => localStorage.removeItem(k));
 }
 
 export async function requestPayslip(income: number[]): Promise<Payslip> {
