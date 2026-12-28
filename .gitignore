@@ -1,0 +1,9 @@
+target/
+node_modules/
+circuits/build/
+*.ptau
+.env
+.env.local
+.vercel/
+dist/
+test_snapshots/
