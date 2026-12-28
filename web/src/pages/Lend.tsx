@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Shared } from '../App';
 import { BLEND_POOL, CREDIT, USDC, addr, contractUrl, i128, toUnits, usdc, view } from '../chain';
-import { Button, Problem, Tx, useAction } from '../ui';
+import { Button, Problem, Tx, Waiting, useAction } from '../ui';
 import { call } from '../wallet';
 
 export function Lend({ wallet, balance, stats, refresh }: Shared) {
   const [shares, setShares] = useState(0n);
   const [rate, setRate] = useState<number | null>(null);
-  const [amount, setAmount] = useState('3');
+  const [amount, setAmount] = useState('1');
   const [last, setLast] = useState<{ text: string; hash: string } | null>(null);
   const { busy, error, run } = useAction();
   useEffect(() => { if (wallet) view<bigint>(CREDIT, 'shares', addr(wallet)).then(setShares, console.error); }, [wallet, stats]);
@@ -55,6 +55,7 @@ export function Lend({ wallet, balance, stats, refresh }: Shared) {
             {!busy && <Button kind="line" onClick={withdraw} disabled={shares === 0n}>Withdraw everything</Button>}
           </p>
           {last && <p className="hint">{last.text} in <Tx hash={last.hash} /></p>}
+          <Waiting on={busy} />
           <Problem text={error} />
         </div>
       ) : (

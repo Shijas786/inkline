@@ -74,6 +74,7 @@ const REASONS: Record<number, string> = {
   9: 'There is no loan with that number.',
   10: 'This loan is already closed.',
   14: 'You do not hold that many shares.',
+  15: 'The pool does not have that much free USDC right now. Try a smaller amount.',
 };
 export function explain(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Shared } from '../App';
 import { CREDIT, USDC, addr, claimVal, getLoan, i128, post, proofVal, short, toUnits, u32, u64, usd, usdc, view, type Loan } from '../chain';
 import { forget, prove, requestPayslip, savedPayslip, savedProof } from '../proof';
-import { Button, Copy, Payslip, Problem, Stamp, Tx, useAction } from '../ui';
+import { Button, Copy, Payslip, Problem, Stamp, Tx, Waiting, useAction } from '../ui';
 import { call, createWallet, restoreWallet } from '../wallet';
 
 const STEPS = ['Wallet', 'Payslips', 'Proof', 'Loan', 'Repay'];
@@ -12,7 +12,7 @@ export function Borrow({ wallet, setWallet, balance, refresh }: Shared) {
   const [payslip, setPayslip] = useState(savedPayslip);
   const [proven, setProven] = useState(savedProof);
   const [loan, setLoan] = useState<Loan | null>(null);
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState<string | null>(null);
   const [borrowTx, setBorrowTx] = useState<string | null>(null);
 
   const loadLoan = useCallback(async () => {
@@ -37,7 +37,7 @@ export function Borrow({ wallet, setWallet, balance, refresh }: Shared) {
 
   const step = loan ? 4 : !wallet ? 0 : !payslip ? 1 : !(proven && usable) ? 2 : 3;
   const floor = proven && usable ? Number(proven.signals[3]) : undefined;
-  const restart = () => { forget(); setPayslip(null); setProven(null); setClosed(false); };
+  const restart = () => { forget(); setPayslip(null); setProven(null); setClosed(null); };
 
   return (
     <section className="desk">
@@ -57,18 +57,18 @@ export function Borrow({ wallet, setWallet, balance, refresh }: Shared) {
           {STEPS.map((s, i) => <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}>{s}</li>)}
         </ol>
         {closed && !loan && (
-          <div className="notice"><b>Loan repaid.</b> Each repaid loan raises your limit, up to the testnet cap. The same proof works for the next one.</div>
+          <div className="notice"><b>Loan repaid</b> in <Tx hash={closed} />. Each repaid loan raises your limit, up to the testnet cap. The same proof works for the next one.</div>
         )}
         {step === 0 && <WalletStep setWallet={setWallet} refresh={refresh} />}
         {step === 1 && <PayslipStep onDone={(p) => { setProven(null); setPayslip(p); }} />}
         {step === 2 && payslip && wallet && <ProofStep payslip={payslip} wallet={wallet} onDone={setProven} />}
         {step === 3 && proven && wallet && (
-          <LoanStep proven={proven} wallet={wallet} onDone={async (hash) => { setBorrowTx(hash); setClosed(false); await Promise.all([loadLoan(), refresh()]); }} />
+          <LoanStep proven={proven} wallet={wallet} onDone={async (hash) => { setBorrowTx(hash); setClosed(null); await Promise.all([loadLoan(), refresh()]); }} />
         )}
         {step === 4 && loan && wallet && (
           <RepayStep
             loan={loan} wallet={wallet} balance={balance} borrowTx={borrowTx} refresh={refresh}
-            onChange={async () => { const l = await loadLoan(); await refresh(); if (l?.status === 1) { setClosed(true); setBorrowTx(null); } }}
+            onChange={async (hash) => { const l = await loadLoan(); await refresh(); if (hash && l?.status === 1) { setClosed(hash); setBorrowTx(null); } }}
           />
         )}
       </div>
@@ -91,11 +91,12 @@ function WalletStep({ setWallet, refresh }: Pick<Shared, 'setWallet' | 'refresh'
   return (
     <>
       <h1>Open a wallet</h1>
-      <p>Your device creates a passkey, and that passkey controls a new smart wallet on Stellar. There is no seed phrase, and you never need XLM. We add 5 test USDC to cover the loan fee.</p>
+      <p>Your device creates a passkey, and that passkey controls a new smart wallet on Stellar. There is no seed phrase, and you never need XLM. We add 2 test USDC to cover the loan fee.</p>
       <p className="actions">
         <Button onClick={open} busy={busy}>Create with a passkey</Button>
         {!busy && <Button kind="line" onClick={back}>I already have one</Button>}
       </p>
+      <Waiting on={busy} />
       <Problem text={error} />
     </>
   );
@@ -181,13 +182,14 @@ function LoanStep({ proven, wallet, onDone }: { proven: NonNullable<ReturnType<t
       </fieldset>
       <dl className="sum"><div><dt>Fee, 1% per 30 days</dt><dd>{usdc(fee)} USDC</dd></div><div><dt>You repay</dt><dd>{usdc(units + fee)} USDC</dd></div></dl>
       <p className="actions"><Button type="submit" busy={busy} disabled={over || units <= 0n}>Borrow with passkey</Button></p>
+      <Waiting on={busy} />
       <Problem text={error} />
     </form>
   );
 }
 
 function RepayStep({ loan, wallet, balance, borrowTx, onChange }: {
-  loan: Loan; wallet: string; balance: bigint | null; borrowTx: string | null; refresh: () => Promise<void>; onChange: () => Promise<void>;
+  loan: Loan; wallet: string; balance: bigint | null; borrowTx: string | null; refresh: () => Promise<void>; onChange: (hash?: string) => Promise<void>;
 }) {
   const owed = loan.principal_due + loan.fee_due;
   const [address, setAddress] = useState<string | null>(null);
@@ -211,13 +213,13 @@ function RepayStep({ loan, wallet, balance, borrowTx, onChange }: {
   const repay = () => pay.run('Repaying', async () => {
     const { hash } = await call(CREDIT, 'repay', [addr(wallet), u64(loan.id), i128(units)]);
     setTrail((t) => [...t, { label: 'Repaid', hash }]);
-    await onChange();
+    await onChange(hash);
   });
   const settle = async () => {
     const { settled } = await post<{ settled: { transfer: string; settlement: string; amount: string }[] }>('settle', { loanId: loan.id.toString() });
     setTrail((t) => [...t, ...settled.map((s) => ({ label: `Credited ${usdc(BigInt(s.amount))}`, hash: s.settlement }))]);
     setNote(settled.length ? null : 'No new transfer yet. It can take a few seconds to appear.');
-    await onChange();
+    await onChange(settled.at(-1)?.settlement);
   };
   const plain = () => pay.run('Sending a plain transfer', async () => {
     const { Address } = await import('@stellar/stellar-sdk');
@@ -235,6 +237,7 @@ function RepayStep({ loan, wallet, balance, borrowTx, onChange }: {
       </label>
       {short_ && <p className="problem">This wallet holds {usdc(balance!)} USDC.</p>}
       <p className="actions"><Button onClick={repay} busy={pay.busy} disabled={short_ || units <= 0n}>Repay with passkey</Button></p>
+      <Waiting on={pay.busy} />
       <Problem text={pay.error} />
 
       <div className="waddr">
