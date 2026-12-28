@@ -60,4 +60,7 @@ export const POST = handler(async ({ loanId }) => {
   return settle((await transfersSince(Number(loan.opened_at))).filter((t) => t.loan === id));
 });
 
-export const GET = handler(async () => settle(await transfersSince(0)));
+export const GET = handler(async (_, request) => {
+  if (request.headers.get('authorization') !== `Bearer ${secret('CRON_SECRET')}`) throw new BadRequest('Only the daily run can do this');
+  return settle(await transfersSince(0));
+});
