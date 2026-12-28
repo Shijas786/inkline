@@ -44,7 +44,7 @@ export function Button(props: {
       disabled={props.disabled || !!props.busy}
       aria-busy={!!props.busy}
     >
-      {props.busy ? <><i className="nib" aria-hidden />{props.busy}</> : props.children}
+      {props.busy ? <><i className="nib" aria-hidden />{props.busy}…</> : props.children}
     </button>
   );
 }
@@ -135,3 +135,6 @@ export function Count({ value, digits = 2 }: { value: number; digits?: number })
   }, [value]);
   return <>{shown.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}</>;
 }
+
+export const Waiting = ({ on }: { on: string | null }) =>
+  on ? <p className="hint" role="status">Approve the passkey prompt. Stellar then confirms in about ten seconds.</p> : null;

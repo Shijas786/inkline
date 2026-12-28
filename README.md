@@ -2,7 +2,7 @@
 
 **Borrow USDC on your salary without showing your salary.** Your browser proves that each of your last three payslips clears a floor you choose. A Stellar contract checks the proof, draws the loan from Blend and pays your passkey wallet, all in one transaction.
 
-**[Open the app](https://inkline-chi.vercel.app)** · [Try to forge a proof](https://inkline-chi.vercel.app/#/verify) · [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CCLV32P53NF73LXTZOEQVFOOIH7DKW22IK5MMTJ3XIAJOL6HCOGZIJL7)
+**[Open the app](https://inkline-chi.vercel.app)** · [Try to forge a proof](https://inkline-chi.vercel.app/#/verify) · [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CCK4BLWD35XYRPJX32RT365V7VZOAO2LLVB3XNWPCUNXWEWJXXUF44ZT)
 
 ![A loan in the app: the payslip is inked out except for the proven floor, next to the loan's own repayment address](docs/loan.png)
 
@@ -53,7 +53,7 @@ sequenceDiagram
 
 **The proof.** [`income.circom`](circuits/income.circom) has 10,929 constraints. It checks the issuer's signature over the salaries, compares each month with the floor, and outputs a *nullifier*: a tag that is the same every time one salary is used and cannot be traced back to it. The payout wallet is a public input, so a copied proof cannot pay anyone else.
 
-**The contract.** [`contracts/credit`](contracts/credit/src/lib.rs) verifies the proof itself with Stellar's BN254 host functions. One check costs about 29 million instructions, and a full borrow about 32 million.
+**The contract.** [`contracts/credit`](contracts/credit/src/lib.rs) verifies the proof itself with Stellar's BN254 host functions. One check costs about 29 million instructions, and a full borrow about 34 million.
 
 **The money.** Lender deposits are supplied to Blend and earn there while idle. A loan is a Blend withdrawal sent straight to the borrower. A repayment is supplied back in the same call.
 
@@ -71,25 +71,25 @@ sequenceDiagram
 
 ### Paying a `W…` address
 
-A token transfer does not call the contract that receives it. So a keeper ([`settle.ts`](web/api/settle.ts)) reads the transfer event, finds the loan number in `to_muxed_id`, and calls `settle`. The contract accepts a settlement only if that USDC has really arrived and has not been credited yet, and only once per transfer. Paying more than is owed returns the rest to the borrower. The `repay` button does everything in one call and needs no keeper.
+A token transfer does not call the contract that receives it. So a keeper ([`settle.ts`](web/api/settle.ts)) reads the transfer event, finds the loan number in `to_muxed_id`, and calls `settle`. The contract accepts a settlement only if that USDC has really arrived and has not been credited yet, and only once per transfer. Anything paid above what is owed stays uncredited until the admin refunds it. A daily run picks up transfers nobody checked for. The `repay` button does everything in one call and needs no keeper.
 
 ## Verify every claim
 
 | Claim | Transaction or command |
 |---|---|
-| Contract deployed | [`490500f2…`](https://stellar.expert/explorer/testnet/tx/490500f2ad9f41d71422c988f6cf82ee49557d24cce2e71d202bff18b4d55cef) |
-| Lender USDC supplied to Blend | [`9db8e516…`](https://stellar.expert/explorer/testnet/tx/9db8e51609c17114127ddaf2521330025070c548e140be9fe990bf76d6058cf4) |
-| Real proof accepted on chain | [`a6068a2b…`](https://stellar.expert/explorer/testnet/tx/a6068a2b2ad14a72753d29898a0bcfc69bf41bd013e04ad0a1aa6cc3e098bdb8) |
-| Same proof, forged income, rejected | [`5250dd60…`](https://stellar.expert/explorer/testnet/tx/5250dd605d92437c58547c7698e94dc28e14fd90740dece453fa9bb4fb59eb3b) |
-| Loan paid out of Blend after the proof check | [`244069be…`](https://stellar.expert/explorer/testnet/tx/244069bedab7bec66624d619db9be02202c78d2012b5a49f6aaea1e3a6626afd) |
-| Someone else pays the loan's `W…` address | [`3bf824b8…`](https://stellar.expert/explorer/testnet/tx/3bf824b8b926ca1d3fad73a01298a67337e3ebc05d3d64a4e78cd3d99bc57bc4) |
-| That transfer closes the loan | [`18cf0ad0…`](https://stellar.expert/explorer/testnet/tx/18cf0ad0652b4a3ebe500d9ea867ab7d25e26f073cc743b109311cb9be345b79) |
+| Contract deployed | [`e06cf3d7…`](https://stellar.expert/explorer/testnet/tx/e06cf3d7f1a4afae0b3d1e3377ee036d2ec66d2d634fab0dd277e84c7d1c37ea) |
+| Lender USDC supplied to Blend | [`6164d357…`](https://stellar.expert/explorer/testnet/tx/6164d357fdb69e771c0a043ec3a5544f0c31b829e7522ce999c7490d02555b6c) |
+| Real proof accepted on chain | [`3fb15c3f…`](https://stellar.expert/explorer/testnet/tx/3fb15c3fd9e4c50127b9f93f959a0b8545a4e96166beb892f29601e7578d2f0a) |
+| Same proof, forged income, rejected | [`28c75ef2…`](https://stellar.expert/explorer/testnet/tx/28c75ef2d56113dac13be994229d74cb3f8b6de1829863dcc56a534688b939d5) |
+| Loan paid out of Blend after the proof check | [`52fecdb4…`](https://stellar.expert/explorer/testnet/tx/52fecdb4d1861b26ba2bcb3a9955ba7d1fa8622e41d326d8d589f7743297f171) |
+| Someone else pays the loan's `W…` address | [`076e5877…`](https://stellar.expert/explorer/testnet/tx/076e5877770254cc2dc1853dfba199781ef3f2d7f233239e60822d15ac4ec4c0) |
+| That transfer closes the loan | [`5c85e38a…`](https://stellar.expert/explorer/testnet/tx/5c85e38abfeeb25768f83a099a137e47ca5c8af33a946c4021d4fc400dede9ab) |
 | Forged signals, reuse, wrong wallet, stale payslips, default | `cargo test` |
 | Low, edited or stolen payslips cannot be proven | `cd circuits && npm test` |
 
 | Testnet contract | ID |
 |---|---|
-| Inkline credit | `CCLV32P53NF73LXTZOEQVFOOIH7DKW22IK5MMTJ3XIAJOL6HCOGZIJL7` |
+| Inkline credit | `CCK4BLWD35XYRPJX32RT365V7VZOAO2LLVB3XNWPCUNXWEWJXXUF44ZT` |
 | Blend pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
 | USDC | `CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU` |
 
@@ -102,12 +102,12 @@ Needs Node 22.12 or later. The contract and circuit steps also need Rust with th
 ```bash
 git clone https://github.com/Shijas786/inkline && cd inkline/web
 npm install
-cp .env.example .env.local     # fill in the five server keys
+cp .env.example .env.local     # fill in the six server keys
 set -a && . ./.env.local && set +a
 npm run dev                    # http://localhost:5173
 ```
 
-Reading the chain, the Loans page and the Verify page work without any keys. The five keys are for signing payslips, sponsoring fees, sending starter USDC and settling transfers. [`.env.example`](web/.env.example) says what each one is.
+Reading the chain, the Loans page and the Verify page work without any keys. The six keys are for signing payslips, sponsoring fees, sending starter USDC, recording proof checks and settling transfers. [`.env.example`](web/.env.example) says what each one is.
 
 Your own deployment, from the repository root:
 
@@ -136,8 +136,9 @@ This is testnet software and has not been audited.
 - **The payroll issuer can recognise its own employees' tags.** It knows the reference behind each tag, so it can tell that an employee borrowed. Lenders and the public cannot.
 - **The proving key had one contributor** on top of the public Hermez phase 1. Mainnet needs a multi-party ceremony, because whoever ran a single-party setup could forge proofs.
 - **Loans have no collateral.** If a borrower defaults, lenders share the loss. The salary's tag is then blocked for good.
-- **The keeper can delay a plain transfer or credit it to the wrong loan. It cannot withdraw or invent funds.** `repay` avoids the keeper.
-- **Withdrawals depend on Blend having free USDC** and on open loans being repaid.
+- **The keeper can delay a plain transfer or credit it to the wrong loan. It cannot send funds anywhere or invent them.** `repay` avoids the keeper.
+- **The admin can add issuers, change the loan cap and refund uncredited USDC.** It cannot touch lender deposits in Blend directly, but an issuer it adds could sign false salaries.
+- **A withdrawal or loan larger than the pool's free USDC is refused**, never paid in part. Withdrawing everything can mean waiting for open loans.
 
 ## License
 
