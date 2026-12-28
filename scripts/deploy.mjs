@@ -13,7 +13,8 @@ const admin = Keypair.fromSecret(ADMIN_SECRET);
 const vk = JSON.parse(readFileSync('web/public/zk/verification_key.json', 'utf8'));
 const UNIT = 10_000_000n;
 
-// Blend's own testnet faucet: a half-signed transaction that also opens the trustline.
+// Blend's own testnet faucet: a half-signed transaction that also opens the
+// trustline. It pays each account once, so a later run uses what is left.
 const faucet = await fetch(
   `https://ewqw4hx7oa.execute-api.us-east-1.amazonaws.com/getAssets?userId=${admin.publicKey()}`,
 );
@@ -46,7 +47,7 @@ const created = await send(
 const credit = created.value;
 console.log('credit', credit, created.hash);
 
-const seed = await invoke(admin, credit, 'deposit', addr(admin.publicKey()), i128((balance * 7n) / 10n));
+const seed = await invoke(admin, credit, 'deposit', addr(admin.publicKey()), i128((balance * 19n) / 20n));
 console.log('deposit', seed.hash);
 console.log('stats', await view(credit, 'stats'));
 
