@@ -180,9 +180,14 @@ mark { background: var(--mark); padding: 4px 7px; color: inherit; }
 @media (max-width: 900px) {
   .hero, .desk, .lab { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .hero { padding-top: 24px; }
-  .desk-slip, .verdict { position: static; }
+  .desk-slip { position: static; }
   .desk-step { order: -1; }
-  .verdict { order: -1; min-height: 0; }
+  /* Stays in view so the answer is visible while editing below it. */
+  .verdict { order: -1; min-height: 0; top: 0; z-index: 2; padding: 16px 18px; box-shadow: 0 10px 24px -16px #0e132080; }
+  .verdict .stamp { font-size: 1.4rem; }
+  .verdict > p:not(.problem):not(.actions) { display: none; }
+  .verdict > .actions:not(.problem) { margin-top: 14px; }
+  .verdict .btn { min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }

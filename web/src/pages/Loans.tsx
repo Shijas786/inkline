@@ -20,18 +20,18 @@ export function Loans({ stats }: Shared) {
       {!loans ? <p className="hint">Reading loans…</p> : loans.length === 0 ? <p>No loans yet. <a href="#/borrow">Open the first one.</a></p> : (
         <div className="scroll">
           <table className="ledger">
-            <thead><tr><th>Loan</th><th>Borrower</th><th>Proven floor</th><th>Real salary</th><th>Borrowed</th><th>Still owed</th><th>Due</th><th>Status</th></tr></thead>
+            <thead><tr><th>Loan</th><th>Status</th><th>Borrower</th><th>Proven floor</th><th>Real salary</th><th>Borrowed</th><th>Still owed</th><th>Due</th></tr></thead>
             <tbody>
               {loans.map((l) => (
                 <tr key={l.id.toString()}>
                   <td>{l.id.toString()}</td>
+                  <td className={`s${l.status}`}>{STATUS[l.status]}</td>
                   <td>{short(l.borrower)}</td>
                   <td><mark>{usd(l.min_income)}</mark></td>
                   <td><span className="black" aria-label="hidden" /></td>
                   <td>{usdc(l.principal)}</td>
                   <td>{l.status === 0 ? usdc(l.principal_due + l.fee_due) : '0.00'}</td>
                   <td>{new Date(Number(l.due_at) * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
-                  <td className={`s${l.status}`}>{STATUS[l.status]}</td>
                 </tr>
               ))}
             </tbody>
