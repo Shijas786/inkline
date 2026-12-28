@@ -2,7 +2,7 @@
 
 **Borrow USDC on your salary without showing your salary.** Your browser proves that each of your last three payslips clears a floor you choose. A Stellar contract checks the proof, draws the loan from Blend and pays your passkey wallet, all in one transaction.
 
-**[Open the app](https://inkline-chi.vercel.app)** · [Try to forge a proof](https://inkline-chi.vercel.app/#/verify) · [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CCK4BLWD35XYRPJX32RT365V7VZOAO2LLVB3XNWPCUNXWEWJXXUF44ZT)
+**[Open the app](https://inkline-chi.vercel.app)** · [Try to forge a proof](https://inkline-chi.vercel.app/#/verify) · [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CBOCUP2ILARKFFK6HJW2LPAILW7HTSJB3J4NDATKUG4IRUJBHTJ67D3N)
 
 ![A loan in the app: the payslip is inked out except for the proven floor, next to the loan's own repayment address](docs/loan.png)
 
@@ -77,19 +77,19 @@ A token transfer does not call the contract that receives it. So a keeper ([`set
 
 | Claim | Transaction or command |
 |---|---|
-| Contract deployed | [`e06cf3d7…`](https://stellar.expert/explorer/testnet/tx/e06cf3d7f1a4afae0b3d1e3377ee036d2ec66d2d634fab0dd277e84c7d1c37ea) |
-| Lender USDC supplied to Blend | [`6164d357…`](https://stellar.expert/explorer/testnet/tx/6164d357fdb69e771c0a043ec3a5544f0c31b829e7522ce999c7490d02555b6c) |
-| Real proof accepted on chain | [`3fb15c3f…`](https://stellar.expert/explorer/testnet/tx/3fb15c3fd9e4c50127b9f93f959a0b8545a4e96166beb892f29601e7578d2f0a) |
-| Same proof, forged income, rejected | [`28c75ef2…`](https://stellar.expert/explorer/testnet/tx/28c75ef2d56113dac13be994229d74cb3f8b6de1829863dcc56a534688b939d5) |
-| Loan paid out of Blend after the proof check | [`52fecdb4…`](https://stellar.expert/explorer/testnet/tx/52fecdb4d1861b26ba2bcb3a9955ba7d1fa8622e41d326d8d589f7743297f171) |
-| Someone else pays the loan's `W…` address | [`076e5877…`](https://stellar.expert/explorer/testnet/tx/076e5877770254cc2dc1853dfba199781ef3f2d7f233239e60822d15ac4ec4c0) |
-| That transfer closes the loan | [`5c85e38a…`](https://stellar.expert/explorer/testnet/tx/5c85e38abfeeb25768f83a099a137e47ca5c8af33a946c4021d4fc400dede9ab) |
+| Contract deployed | [`5aa15870…`](https://stellar.expert/explorer/testnet/tx/5aa15870d1da06d3f2076f04828bb756889c05218a2a770c6c0e47efb9b99bd9) |
+| Lender USDC supplied to Blend | [`e880782d…`](https://stellar.expert/explorer/testnet/tx/e880782d55de937aa16b8a67fab92e18f8840496df99f609ef8b75fd3d1c002e) |
+| Real proof accepted on chain | [`924006a7…`](https://stellar.expert/explorer/testnet/tx/924006a7d141b43e3dc40ed1463275860f17c8922a69568690aacd237d7c18d3) |
+| Same proof, forged income, rejected | [`bac36fc3…`](https://stellar.expert/explorer/testnet/tx/bac36fc3e90f3fbbbfcd3b8437b6876f5da969410cbfe02fb6b42da8019c39b9) |
+| Loan paid out of Blend after the proof check | [`09875e57…`](https://stellar.expert/explorer/testnet/tx/09875e57a4a790341564a0b18bf6cb25d9972464213120c2694a6b92715bc75b) |
+| Someone else pays the loan's `W…` address | [`2ee05fc6…`](https://stellar.expert/explorer/testnet/tx/2ee05fc6df7365dc93a0e28d1423fe7f6115166dae393827410e35b563e7ed32) |
+| That transfer closes the loan | [`6394655b…`](https://stellar.expert/explorer/testnet/tx/6394655b814c3d7a7ab8d6e074e70820ab60619103b0a5280dfa7ee3667b7e8e) |
 | Forged signals, reuse, wrong wallet, stale payslips, default | `cargo test` |
 | Low, edited or stolen payslips cannot be proven | `cd circuits && npm test` |
 
 | Testnet contract | ID |
 |---|---|
-| Inkline credit | `CCK4BLWD35XYRPJX32RT365V7VZOAO2LLVB3XNWPCUNXWEWJXXUF44ZT` |
+| Inkline credit | `CBOCUP2ILARKFFK6HJW2LPAILW7HTSJB3J4NDATKUG4IRUJBHTJ67D3N` |
 | Blend pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
 | USDC | `CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU` |
 
@@ -102,12 +102,12 @@ Needs Node 22.12 or later. The contract and circuit steps also need Rust with th
 ```bash
 git clone https://github.com/Shijas786/inkline && cd inkline/web
 npm install
-cp .env.example .env.local     # fill in the six server keys
+cp .env.example .env.local     # fill in the server keys
 set -a && . ./.env.local && set +a
 npm run dev                    # http://localhost:5173
 ```
 
-Reading the chain, the Loans page and the Verify page work without any keys. The six keys are for signing payslips, sponsoring fees, sending starter USDC, recording proof checks and settling transfers. [`.env.example`](web/.env.example) says what each one is.
+Reading the chain, the Loans page and the Verify page work without any keys. They are for signing payslips, sponsoring fees, sending starter USDC, recording proof checks and settling transfers. [`.env.example`](web/.env.example) says what each one is.
 
 Your own deployment, from the repository root:
 

@@ -212,7 +212,7 @@ function RepayStep({ loan, wallet, balance, borrowTx, onChange }: {
   const short_ = balance !== null && units > balance;
   const repay = () => pay.run('Repaying', async () => {
     const { hash } = await call(CREDIT, 'repay', [addr(wallet), u64(loan.id), i128(units)]);
-    setTrail((t) => [...t, { label: 'Repaid', hash }]);
+    setTrail((t) => [...t, { label: 'Payment received', hash }]);
     await onChange(hash);
   });
   const settle = async () => {
