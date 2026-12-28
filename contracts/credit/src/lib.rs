@@ -259,7 +259,9 @@ impl Credit {
         }
         let cfg = config(&env);
         let supply = get(&env, &Key::TotalShares);
-        let amount = shares * (total_assets(&env, &cfg) + VIRTUAL) / (supply + VIRTUAL);
+        let assets = total_assets(&env, &cfg);
+        // After a default the virtual assets would quote slightly more than is left.
+        let amount = (shares * (assets + VIRTUAL) / (supply + VIRTUAL)).min(assets);
         positive(&env, amount);
 
         set_persistent(&env, &key, &(held - shares));
@@ -431,12 +433,14 @@ impl Credit {
 
     // ---- admin ----
 
-    /// Returns uncredited USDC, such as an overpayment. Lender money is in Blend
-    /// and out of reach of this call.
-    pub fn refund(env: Env, to: Address, amount: i128) {
+    /// Returns uncredited USDC, such as an overpayment, and spends its receipt so
+    /// the same transfer cannot be settled later with someone else's money. Lender
+    /// money is in Blend and out of reach of this call.
+    pub fn refund(env: Env, to: Address, amount: i128, receipt: BytesN<32>) {
         let cfg = config(&env);
         cfg.admin.require_auth();
         positive(&env, amount);
+        set_persistent(&env, &Key::Receipt(receipt), &0u64);
         token::TokenClient::new(&env, &cfg.usdc).transfer(
             &env.current_contract_address(),
             &to,
