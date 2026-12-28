@@ -73,12 +73,13 @@ impl MockPool {
                     held += r.amount;
                 }
                 WITHDRAW => {
-                    token.transfer(&this, &to, &r.amount);
-                    held -= r.amount;
+                    // Like Blend, pays what the position covers instead of failing.
+                    let paid = r.amount.min(held);
+                    token.transfer(&this, &to, &paid);
+                    held -= paid;
                 }
                 _ => panic!(),
             }
-            assert!(held >= 0);
         }
         env.storage().persistent().set(&from, &held);
         Self::get_positions(env, from)
@@ -345,8 +346,12 @@ fn a_plain_transfer_to_the_loan_address_is_settled_once() {
     s.usdc.transfer(&employer, s.credit.repayment_address(&id), &(60 * USDC));
     assert_eq!(s.credit.settle(&id, &(60 * USDC), &receipt), 0);
     assert_eq!(s.credit.loan(&id).status, Status::Repaid);
-    // 50.5 was owed, so the borrower gets the rest back on top of the loan.
-    assert_eq!(s.usdc.balance(&s.borrower), 59 * USDC + USDC / 2);
+    // 50.5 was owed. The keeper cannot send the rest anywhere; the admin returns it.
+    let extra = 9 * USDC + USDC / 2;
+    assert_eq!(s.usdc.balance(&s.borrower), 50 * USDC);
+    assert_eq!(s.usdc.balance(&s.credit.address), extra);
+    s.credit.refund(&employer, &extra);
+    assert_eq!(s.usdc.balance(&s.credit.address), 0);
     assert_eq!(code(s.credit.try_settle(&id, &USDC, &receipt)), Error::ReceiptUsed);
 }
 
@@ -379,4 +384,26 @@ fn lenders_cannot_take_more_than_their_shares() {
     let s = setup();
     let shares = s.credit.deposit(&s.lender, &(100 * USDC));
     assert_eq!(code(s.credit.try_withdraw(&s.lender, &(shares + 1))), Error::NotEnoughShares);
+}
+
+#[test]
+fn a_short_pool_refuses_instead_of_paying_less() {
+    let s = setup();
+    let shares = s.credit.deposit(&s.lender, &(100 * USDC));
+    open_loan(&s, 60 * USDC);
+    assert_eq!(code(s.credit.try_withdraw(&s.lender, &shares)), Error::PoolShort);
+    assert_eq!(s.credit.shares(&s.lender), shares);
+
+    let cfg = s.credit.config();
+    let draw = s.env.as_contract(&s.credit.address, || crate::blend_value(&s.env, &cfg));
+    assert_eq!(draw, 40 * USDC);
+    s.credit.withdraw(&s.lender, &(shares * 2 / 5));
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #15)")]
+fn a_loan_larger_than_the_position_is_not_booked() {
+    let s = setup();
+    s.credit.deposit(&s.lender, &(10 * USDC));
+    open_loan(&s, 20 * USDC);
 }

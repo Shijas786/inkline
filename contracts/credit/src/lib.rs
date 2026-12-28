@@ -61,6 +61,7 @@ pub enum Error {
     NothingReceived = 12,
     NotDue = 13,
     NotEnoughShares = 14,
+    PoolShort = 15,
 }
 
 /// The circuit's public signals, in circuit order.
@@ -383,8 +384,9 @@ impl Credit {
 
     /// Credits a plain transfer that reached a loan's `W...` address. A token
     /// transfer does not call the receiving contract, so the keeper reports it.
-    /// The keeper cannot create money: only USDC that has arrived and is not yet
-    /// credited can be settled, once per receipt.
+    /// The keeper can neither create nor send money: only USDC that has arrived and
+    /// is not yet credited can be settled, once per receipt, and never paid out.
+    /// Anything above what is owed waits for `refund`.
     pub fn settle(env: Env, loan_id: u64, amount: i128, receipt: BytesN<32>) -> i128 {
         let cfg = config(&env);
         cfg.keeper.require_auth();
@@ -402,14 +404,7 @@ impl Credit {
         set_persistent(&env, &key, &loan_id);
 
         let loan = load_loan(&env, loan_id);
-        let owed = if loan.status == Status::Active { loan.principal_due + loan.fee_due } else { 0 };
-        let pay = amount.min(owed);
-        if amount > pay {
-            usdc.transfer(&this, &loan.borrower, &(amount - pay));
-        }
-        if pay == 0 {
-            return 0;
-        }
+        let pay = amount.min(loan.principal_due + loan.fee_due);
         apply_payment(&env, &cfg, loan, pay)
     }
 
@@ -435,6 +430,19 @@ impl Credit {
     }
 
     // ---- admin ----
+
+    /// Returns uncredited USDC, such as an overpayment. Lender money is in Blend
+    /// and out of reach of this call.
+    pub fn refund(env: Env, to: Address, amount: i128) {
+        let cfg = config(&env);
+        cfg.admin.require_auth();
+        positive(&env, amount);
+        token::TokenClient::new(&env, &cfg.usdc).transfer(
+            &env.current_contract_address(),
+            &to,
+            &amount,
+        );
+    }
 
     pub fn set_issuer(env: Env, issuer: U256, accepted: bool) {
         config(&env).admin.require_auth();
@@ -613,6 +621,11 @@ fn supply_to_blend(env: &Env, cfg: &Config, amount: i128) {
 }
 
 fn withdraw_from_blend(env: &Env, cfg: &Config, to: &Address, amount: i128) {
+    // Blend pays out what it can and does not fail, so a short payout would leave
+    // a lender or borrower with less than the books say.
+    if amount > blend_value(env, cfg) {
+        panic_with_error!(env, Error::PoolShort);
+    }
     submit(env, cfg, to, WITHDRAW, amount);
 }
 
