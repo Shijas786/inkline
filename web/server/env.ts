@@ -19,7 +19,7 @@ export const failedWith = (error: unknown, ...codes: number[]) =>
 
 export class BadRequest extends Error {}
 
-export function handler(run: (body: any) => Promise<unknown>) {
+export function handler(run: (body: any, request: Request) => Promise<unknown>) {
   return async (request: Request): Promise<Response> => {
     try {
       const text = await request.text();
@@ -30,7 +30,7 @@ export function handler(run: (body: any) => Promise<unknown>) {
       } catch {
         throw new BadRequest('Body must be JSON');
       }
-      return Response.json(await run(body));
+      return Response.json(await run(body, request));
     } catch (error) {
       const known = error instanceof BadRequest;
       if (!known) console.error(error);
