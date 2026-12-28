@@ -350,7 +350,7 @@ fn a_plain_transfer_to_the_loan_address_is_settled_once() {
     let extra = 9 * USDC + USDC / 2;
     assert_eq!(s.usdc.balance(&s.borrower), 50 * USDC);
     assert_eq!(s.usdc.balance(&s.credit.address), extra);
-    s.credit.refund(&employer, &extra);
+    s.credit.refund(&employer, &extra, &receipt);
     assert_eq!(s.usdc.balance(&s.credit.address), 0);
     assert_eq!(code(s.credit.try_settle(&id, &USDC, &receipt)), Error::ReceiptUsed);
 }
@@ -406,4 +406,26 @@ fn a_loan_larger_than_the_position_is_not_booked() {
     let s = setup();
     s.credit.deposit(&s.lender, &(10 * USDC));
     open_loan(&s, 20 * USDC);
+}
+
+#[test]
+fn a_refunded_transfer_cannot_be_settled_with_other_money() {
+    let s = setup();
+    s.credit.deposit(&s.lender, &(500 * USDC));
+    let id = open_loan(&s, 50 * USDC);
+    let receipt = BytesN::from_array(&s.env, &[7; 32]);
+    s.usdc.transfer(&s.lender, s.credit.repayment_address(&id), &(10 * USDC));
+    s.credit.refund(&s.lender, &(10 * USDC), &receipt);
+    s.usdc.transfer(&s.lender, s.credit.repayment_address(&id), &(10 * USDC));
+    assert_eq!(code(s.credit.try_settle(&id, &(10 * USDC), &receipt)), Error::ReceiptUsed);
+}
+
+#[test]
+fn the_last_lender_can_leave_after_a_default() {
+    let s = setup();
+    let shares = s.credit.deposit(&s.lender, &(100 * USDC));
+    let id = open_loan(&s, 50 * USDC);
+    s.env.ledger().set_timestamp(s.env.ledger().timestamp() + 38 * DAY);
+    s.credit.mark_default(&id);
+    assert_eq!(s.credit.withdraw(&s.lender, &shares), 50 * USDC);
 }
