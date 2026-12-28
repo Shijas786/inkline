@@ -1,6 +1,7 @@
 {
   "framework": "vite",
   "functions": { "api/*.ts": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/settle", "schedule": "17 4 * * *" }],
   "headers": [
     { "source": "/zk/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=86400" }] },
     { "source": "/(.*)", "headers": [{ "key": "x-content-type-options", "value": "nosniff" }, { "key": "x-frame-options", "value": "DENY" }] }
