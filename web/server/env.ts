@@ -13,6 +13,10 @@ export function secret(name: string): string {
   return value;
 }
 
+/** Contract error codes the functions act on. */
+export const failedWith = (error: unknown, ...codes: number[]) =>
+  codes.some((code) => String(error).includes(`Error(Contract, #${code})`));
+
 export class BadRequest extends Error {}
 
 export function handler(run: (body: any) => Promise<unknown>) {

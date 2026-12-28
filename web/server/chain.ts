@@ -21,15 +21,23 @@ export async function view(contract: string, method: string, ...args: xdr.ScVal[
 export const invoke = (kp: Keypair, contract: string, method: string, ...args: xdr.ScVal[]) =>
   submit(kp, new Contract(contract).call(method, ...args));
 
-export async function submit(kp: Keypair, operation: xdr.Operation): Promise<string> {
-  const account = await server.getAccount(kp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+const build = async (kp: Keypair, operation: xdr.Operation) =>
+  new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee: '10000', networkPassphrase: PASSPHRASE })
     .addOperation(operation)
     .setTimeout(60)
     .build();
-  const ready = await server.prepareTransaction(tx);
-  ready.sign(kp);
-  const sent = await server.sendTransaction(ready);
+
+export async function submit(kp: Keypair, operation: xdr.Operation): Promise<string> {
+  return send(kp, await server.prepareTransaction(await build(kp, operation)));
+}
+
+export async function submitClassic(kp: Keypair, operation: xdr.Operation): Promise<string> {
+  return send(kp, await build(kp, operation));
+}
+
+async function send(kp: Keypair, tx: Awaited<ReturnType<typeof server.prepareTransaction>>): Promise<string> {
+  tx.sign(kp);
+  const sent = await server.sendTransaction(tx);
   if (sent.status === 'ERROR') throw new Error('The network refused the transaction');
   const done = await server.pollTransaction(sent.hash, { attempts: 30 });
   if (done.status !== 'SUCCESS') throw new Error(`Transaction ${sent.hash} ${done.status}`);
